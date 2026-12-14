@@ -1,0 +1,47 @@
+name: Build Android APK
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Cordova
+        run: npm install -g cordova
+
+      - name: Setup Java & Android SDK
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - name: Install Android SDK components
+        run: |
+          sdkmanager --sdk_root=${ANDROID_SDK_ROOT} "platforms;android-33" "build-tools;33.0.2"
+
+      - name: Create Cordova project and copy web files
+        run: |
+          cordova create app com.example.wordapp WordApp
+          rm -rf app/www/*
+          cp -r ./* app/www/
+          cd app
+          cordova platform add android
+
+      - name: Build release APK
+        run: |
+          cd app
+          cordova build android --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-apk
+          path: app/platforms/android/app/build/outputs/apk/release/app-release-unsigned.apk
